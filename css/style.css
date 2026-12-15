@@ -1,0 +1,568 @@
+/* Lernpfad "Fremdwörter im Schulalltag" – Gestaltung */
+
+:root {
+  --grund: #f7f4ef;
+  --flaeche: #ffffff;
+  --flaeche-2: #f0ece4;
+  --rand: #ded7cb;
+  --schrift: #23201c;
+  --schrift-leise: #6b645a;
+  --akzent: #1f6f63;
+  --akzent-hell: #e3f0ed;
+  --gut: #1f6f3f;
+  --gut-hell: #e3f1e7;
+  --schlecht: #a33327;
+  --schlecht-hell: #fae9e6;
+  --radius: 14px;
+  --schatten: 0 1px 2px rgba(35, 32, 28, .06), 0 6px 20px rgba(35, 32, 28, .07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #1a1816;
+    --flaeche: #242120;
+    --flaeche-2: #2e2a28;
+    --rand: #3d3835;
+    --schrift: #f1ece6;
+    --schrift-leise: #a9a199;
+    --akzent: #6fc5b4;
+    --akzent-hell: #1e3b36;
+    --gut: #7fcf99;
+    --gut-hell: #1d3426;
+    --schlecht: #f0a79b;
+    --schlecht-hell: #3a2321;
+    --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .35);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--schrift);
+  font: 17px/1.6 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1, h2 { line-height: 1.25; letter-spacing: -.01em; }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 1rem; top: .6rem;
+  z-index: 10;
+  background: var(--flaeche);
+  padding: .5rem .9rem;
+  border-radius: 8px;
+}
+
+/* Kopfzeile */
+
+.kopf {
+  background: var(--flaeche);
+  border-bottom: 1px solid var(--rand);
+}
+
+.kopf__innen {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: .7rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+}
+
+.kopf__titel {
+  margin: 0;
+  font-weight: 650;
+  font-size: .98rem;
+  flex: 1;
+}
+
+.kopf__heim,
+.kopf__reset {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--schrift-leise);
+  font: inherit;
+  font-size: .85rem;
+  padding: .3rem .6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kopf__heim:hover,
+.kopf__reset:hover {
+  color: var(--schrift);
+  border-color: var(--rand);
+}
+.kopf__heim { order: -1; }
+
+/* Bühne */
+
+.buehne {
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.8rem 1.2rem 3rem;
+}
+
+.fuss {
+  border-top: 1px solid var(--rand);
+  padding: 1rem 1.2rem 1.6rem;
+  text-align: center;
+}
+.fuss p {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--schrift-leise);
+}
+
+/* Übersicht */
+
+.intro h1 {
+  margin: 0 0 .5rem;
+  font-size: 1.85rem;
+}
+.intro__text {
+  margin: 0 0 1.4rem;
+  color: var(--schrift-leise);
+  max-width: 60ch;
+}
+
+.fortschritt {
+  height: 10px;
+  background: var(--flaeche-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.fortschritt--schmal { height: 6px; margin-bottom: 1.6rem; }
+.fortschritt__wert {
+  height: 100%;
+  background: var(--akzent);
+  border-radius: 999px;
+  transition: width .35s ease;
+}
+.fortschritt__text {
+  margin: .5rem 0 2rem;
+  font-size: .85rem;
+  color: var(--schrift-leise);
+}
+
+.pfad {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .8rem;
+}
+
+.station {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: .3rem 1rem;
+  align-items: start;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: var(--schatten);
+}
+
+.station--zu { opacity: .55; box-shadow: none; }
+.station--fertig { border-color: var(--akzent); }
+
+.station__nr {
+  display: grid;
+  place-items: center;
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 50%;
+  background: var(--flaeche-2);
+  color: var(--schrift-leise);
+  font-weight: 650;
+}
+.station--fertig .station__nr {
+  background: var(--akzent);
+  color: var(--grund);
+}
+
+.station__titel { margin: .25rem 0 .3rem; font-size: 1.12rem; }
+.station__kurz { margin: 0; color: var(--schrift-leise); font-size: .92rem; }
+.station__meta { margin: .5rem 0 0; font-size: .85rem; color: var(--akzent); }
+
+.station .knopf { grid-column: 2; justify-self: start; margin-top: .9rem; }
+
+.ziel {
+  margin-top: 2rem;
+  background: var(--akzent-hell);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.4rem;
+}
+.ziel h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+.ziel p { margin: 0; font-size: .93rem; }
+
+/* Knöpfe */
+
+.knopf {
+  font: inherit;
+  font-weight: 600;
+  background: var(--akzent);
+  color: var(--grund);
+  border: 1px solid var(--akzent);
+  border-radius: 10px;
+  padding: .62rem 1.1rem;
+  cursor: pointer;
+}
+.knopf:hover { filter: brightness(1.08); }
+.knopf:disabled {
+  background: var(--flaeche-2);
+  border-color: var(--rand);
+  color: var(--schrift-leise);
+  cursor: not-allowed;
+  filter: none;
+}
+.knopf--klein { font-size: .9rem; padding: .48rem .9rem; }
+.knopf--leise {
+  background: transparent;
+  color: var(--schrift);
+  border-color: var(--rand);
+}
+
+/* Stationskopf */
+
+.stationkopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: .7rem;
+}
+.stationkopf__label {
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--akzent);
+}
+.stationkopf__zaehler {
+  margin: 0;
+  font-size: .85rem;
+  color: var(--schrift-leise);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Station 1: Wortkarte */
+
+.karte {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 1.6rem 1.5rem;
+  box-shadow: var(--schatten);
+}
+.karte__kategorie {
+  margin: 0;
+  display: inline-block;
+  background: var(--flaeche-2);
+  color: var(--schrift-leise);
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: .22rem .6rem;
+  border-radius: 999px;
+}
+.karte__wort {
+  margin: .7rem 0 .4rem;
+  font-size: 2.1rem;
+}
+.karte__bedeutung {
+  margin: 0 0 1.3rem;
+  font-size: 1.08rem;
+}
+.karte__details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .45rem 1.1rem;
+  border-top: 1px solid var(--rand);
+  padding-top: 1.1rem;
+  font-size: .93rem;
+}
+.karte__details dt {
+  color: var(--schrift-leise);
+  font-weight: 600;
+}
+.karte__details dd { margin: 0; }
+
+.navi {
+  display: flex;
+  gap: .7rem;
+  justify-content: space-between;
+  margin: 1.2rem 0;
+  flex-wrap: wrap;
+}
+
+/* Quiz */
+
+.frage {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.5rem;
+  box-shadow: var(--schatten);
+}
+.frage__aufgabe {
+  margin: 0 0 .9rem;
+  font-size: .9rem;
+  color: var(--schrift-leise);
+}
+.frage__wort {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 650;
+}
+.frage__satz {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+.luecke {
+  display: inline-block;
+  min-width: 7rem;
+  border-bottom: 3px solid var(--akzent);
+  margin: 0 .15rem;
+}
+.frage__hinweis {
+  margin: .7rem 0 0;
+  font-size: .92rem;
+  color: var(--schrift-leise);
+}
+
+.antworten {
+  display: grid;
+  gap: .6rem;
+  margin: 1.1rem 0;
+}
+
+.antwort {
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+  text-align: left;
+  font: inherit;
+  background: var(--flaeche);
+  color: var(--schrift);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: .8rem 1rem;
+  cursor: pointer;
+}
+.antwort:hover:not(:disabled) { border-color: var(--akzent); background: var(--akzent-hell); }
+.antwort:disabled { cursor: default; }
+
+.antwort__taste {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem; height: 1.6rem;
+  border-radius: 6px;
+  background: var(--flaeche-2);
+  color: var(--schrift-leise);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.antwort__text { flex: 1; }
+
+.antwort--richtig {
+  border-color: var(--gut);
+  background: var(--gut-hell);
+}
+.antwort--richtig .antwort__taste { background: var(--gut); color: var(--flaeche); }
+.antwort--falsch {
+  border-color: var(--schlecht);
+  background: var(--schlecht-hell);
+}
+.antwort--falsch .antwort__taste { background: var(--schlecht); color: var(--flaeche); }
+
+.rueckmeldung:empty { display: none; }
+.rueckmeldung {
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--rand);
+}
+.rueckmeldung--gut { background: var(--gut-hell); border-color: var(--gut); }
+.rueckmeldung--schlecht { background: var(--schlecht-hell); border-color: var(--schlecht); }
+.rueckmeldung__urteil {
+  margin: 0 0 .3rem;
+  font-weight: 650;
+}
+.rueckmeldung--gut .rueckmeldung__urteil { color: var(--gut); }
+.rueckmeldung--schlecht .rueckmeldung__urteil { color: var(--schlecht); }
+.rueckmeldung__text { margin: 0 0 1rem; font-size: .95rem; }
+
+/* Ergebnis */
+
+.ergebnis {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 2rem 1.6rem;
+  text-align: center;
+  box-shadow: var(--schatten);
+}
+.ergebnis h2 { margin: 0 0 .6rem; font-size: 1.5rem; }
+.ergebnis__sterne {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: .1em;
+  color: var(--akzent);
+}
+.ergebnis__zahl { margin: .2rem 0 .6rem; font-weight: 600; }
+.ergebnis__rat {
+  margin: 0 auto 1.4rem;
+  max-width: 44ch;
+  color: var(--schrift-leise);
+  font-size: .95rem;
+}
+.ergebnis .navi { justify-content: center; margin-bottom: 0; }
+.ergebnis .knopf { margin-top: .4rem; }
+
+/* Fokus und Bewegung */
+
+:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+@media (max-width: 520px) {
+  .buehne { padding: 1.2rem .9rem 2.4rem; }
+  .intro h1 { font-size: 1.5rem; }
+  .karte__wort, .frage__wort { font-size: 1.6rem; }
+  .frage__satz { font-size: 1.1rem; }
+  .station { grid-template-columns: 2rem 1fr; gap: .3rem .8rem; }
+  .station__nr { width: 2rem; height: 2rem; font-size: .9rem; }
+  .navi { flex-direction: column-reverse; }
+  .navi .knopf { width: 100%; }
+}
+
+/* ---------- Kopfzeile: Deckname ---------- */
+
+.kopf__name {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--akzent);
+  white-space: nowrap;
+}
+
+.kopf__code {
+  background: none;
+  border: 1px solid var(--rand);
+  color: var(--schrift-leise);
+  font: inherit;
+  font-size: .82rem;
+  padding: .3rem .6rem;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kopf__code:hover { color: var(--schrift); border-color: var(--akzent); }
+
+.verbindung {
+  margin: 0;
+  padding: .4rem 1.2rem;
+  background: var(--schlecht-hell);
+  color: var(--schlecht);
+  font-size: .82rem;
+  text-align: center;
+}
+
+/* ---------- Anmeldung ---------- */
+
+.anmeldung {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: 1.6rem;
+}
+
+.anmeldung__karte {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 1.3rem 1.4rem;
+  box-shadow: var(--schatten);
+}
+.anmeldung__karte h2 { margin: 0 0 .4rem; font-size: 1.12rem; }
+.anmeldung__karte p { margin: 0 0 1.1rem; font-size: .93rem; color: var(--schrift-leise); }
+
+.anmeldung__form { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+.anmeldung__feld {
+  flex: 1 1 9rem;
+  font: inherit;
+  font-size: 1.05rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .55rem .8rem;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: var(--grund);
+  color: var(--schrift);
+}
+.anmeldung__feld::placeholder { letter-spacing: .08em; color: var(--schrift-leise); opacity: .7; }
+
+.meldung {
+  margin: 1rem 0 0;
+  font-size: .92rem;
+  color: var(--schrift-leise);
+}
+.meldung--fehler {
+  background: var(--schlecht-hell);
+  color: var(--schlecht);
+  border-radius: 10px;
+  padding: .7rem .9rem;
+}
+
+/* ---------- Deckname und Code ---------- */
+
+.willkommen__name {
+  margin: .3rem 0 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--akzent);
+}
+.willkommen__text {
+  margin: 0 auto 1.2rem;
+  max-width: 46ch;
+  font-size: .95rem;
+  color: var(--schrift-leise);
+}
+.willkommen__codelabel {
+  margin: 0 0 .2rem;
+  font-size: .85rem;
+  color: var(--schrift-leise);
+}
+.willkommen__code {
+  margin: 0 0 1.1rem;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  background: var(--flaeche-2);
+  border-radius: 12px;
+  padding: .6rem 1rem;
+  display: inline-block;
+}
