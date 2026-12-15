@@ -70,7 +70,12 @@ async function schemaSicherstellen() {
           gesamt        integer NOT NULL,
           tag           date    NOT NULL DEFAULT CURRENT_DATE
         )`;
+      // Nachträglich ergänzt: das Fach, zu dem ein Begriff gehört. Als ALTER,
+      // damit bereits bestehende Tabellen ohne Datenverlust mitziehen.
+      await db`ALTER TABLE ereignisse  ADD COLUMN IF NOT EXISTS fach text`;
+      await db`ALTER TABLE durchgaenge ADD COLUMN IF NOT EXISTS fach text`;
       await db`CREATE INDEX IF NOT EXISTS ereignisse_teilnehmer ON ereignisse (teilnehmer_id)`;
+      await db`CREATE INDEX IF NOT EXISTS ereignisse_fach ON ereignisse (fach)`;
       await db`CREATE INDEX IF NOT EXISTS ereignisse_wort ON ereignisse (wort)`;
       await db`CREATE INDEX IF NOT EXISTS durchgaenge_teilnehmer ON durchgaenge (teilnehmer_id)`;
     })().catch(function (fehler) {
@@ -91,19 +96,23 @@ async function teilnehmerZuCode(code) {
 async function standLesen(teilnehmerId) {
   const db = sql();
   const karten = await db`
-    SELECT DISTINCT wort FROM ereignisse
+    SELECT DISTINCT fach, wort FROM ereignisse
     WHERE teilnehmer_id = ${teilnehmerId} AND art = 'karte'`;
   const stationen = await db`
-    SELECT station,
+    SELECT fach, station,
            MAX(richtig::numeric / NULLIF(gesamt, 0)) AS beste,
            COUNT(*) AS versuche
     FROM durchgaenge
     WHERE teilnehmer_id = ${teilnehmerId}
-    GROUP BY station`;
+    GROUP BY fach, station`;
 
-  const stand = { gesehen: karten.map(function (z) { return z.wort; }), stationen: {} };
+  // Die Schlüssel "fach|wort" und "fach|station" versteht die App direkt.
+  const stand = {
+    gesehen: karten.map(function (z) { return (z.fach || '') + '|' + z.wort; }),
+    stationen: {}
+  };
   stationen.forEach(function (z) {
-    stand.stationen[String(z.station)] = {
+    stand.stationen[(z.fach || '') + '|' + z.station] = {
       abgeschlossen: true,
       beste: Number(z.beste) || 0,
       versuche: Number(z.versuche)

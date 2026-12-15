@@ -1,41 +1,44 @@
 /*
  * Lernpfad "Fremdwörter im Schulalltag"
  *
- * Vier Stationen, die ihre Aufgaben aus js/data.js erzeugen.
- * Jedes Kind arbeitet unter einem Decknamen; der Lernstand liegt auf dem Server,
- * zusätzlich lokal als Zwischenspeicher für den Fall, dass die Verbindung fehlt.
+ * Aufbau: 18 Fachbereiche, in jedem vier Stationen, die ihre Aufgaben aus
+ * js/data.js erzeugen. Jedes Kind arbeitet unter einem Decknamen; der Lernstand
+ * liegt auf dem Server, zusätzlich lokal als Zwischenspeicher für den Fall,
+ * dass die Verbindung fehlt.
  */
 
 'use strict';
 
 const SITZUNG_SCHLUESSEL = 'lernpfad-sitzung-v1';
-const AUSGANG_SCHLUESSEL = 'lernpfad-ausgang-v1';
-const STAND_SCHLUESSEL = 'lernpfad-stand-v1';
-const FRAGEN_PRO_STATION = 12;
+const AUSGANG_SCHLUESSEL = 'lernpfad-ausgang-v2';
+const STAND_SCHLUESSEL = 'lernpfad-stand-v2';
+
+const FRAGEN_HOECHSTENS = 12;
+const ANTWORTEN_PRO_FRAGE = 4;
 
 const STATIONEN = [
   {
     nr: 1,
     titel: 'Entdecken',
-    beschreibung: 'Blättere durch alle 48 Wortkarten. Jede Karte zeigt Bedeutung, Herkunft und einen Beispielsatz.',
+    beschreibung: 'Blättere durch alle Wortkarten des Fachs. Jede Karte zeigt die Bedeutung und einen Beispielsatz.',
     art: 'karten'
   },
   {
     nr: 2,
     titel: 'Bedeutung treffen',
-    beschreibung: 'Wähle zu jedem Fremdwort die richtige Bedeutung aus vier Vorschlägen.',
+    beschreibung: 'Wähle zu jedem Begriff die richtige Bedeutung aus.',
     art: 'quiz'
   },
   {
     nr: 3,
     titel: 'Lückentext',
-    beschreibung: 'Setze das passende Fremdwort in den Satz ein.',
+    beschreibung: 'Setze den passenden Begriff in den Satz ein.',
     art: 'quiz'
   },
   {
     nr: 4,
-    titel: 'Sag es deutsch',
-    beschreibung: 'Finde zu jedem Fremdwort ein deutsches Wort mit gleicher Bedeutung.',
+    titel: 'Begriff finden',
+    beschreibung: 'Du liest die Erklärung – welcher Begriff ist gemeint?',
     art: 'quiz'
   }
 ];
@@ -82,6 +85,24 @@ function schreib(schluessel, wert) {
   }
 }
 
+/* Begriffe und Stationen werden je Fach geführt. Beide Schlüssel sind Text,
+   damit sie sich unverändert speichern und mit dem Server abgleichen lassen. */
+function kartenSchluessel(fach, wort) {
+  return fach + '|' + wort;
+}
+
+function stationsSchluessel(fach, nr) {
+  return fach + '|' + nr;
+}
+
+function fachZu(id) {
+  return FAECHER.filter(function (f) { return f.id === id; })[0] || null;
+}
+
+function woerterVon(fach) {
+  return WOERTER.filter(function (w) { return w.fach === fach; });
+}
+
 /* ---------- Zustand ---------- */
 
 const leererStand = () => ({ gesehen: [], stationen: {} });
@@ -90,19 +111,20 @@ let sitzung = lies(SITZUNG_SCHLUESSEL, null);     // { deckname, code }
 let stand = lies(STAND_SCHLUESSEL, leererStand());
 let ausgang = lies(AUSGANG_SCHLUESSEL, { ereignisse: [], durchgaenge: [] });
 let sendenLaeuft = false;
+let aktuellesFach = null;
 
 /* Führt den lokalen Stand mit dem Stand vom Server zusammen.
    Nötig, weil Ergebnisse noch in der Warteschlange liegen können, die der
    Server also noch nicht kennt – die dürfen nicht verloren gehen. */
 function staendeZusammenfuehren(a, b) {
   const gesehen = a.gesehen.slice();
-  b.gesehen.forEach(function (w) { if (gesehen.indexOf(w) === -1) gesehen.push(w); });
+  b.gesehen.forEach(function (k) { if (gesehen.indexOf(k) === -1) gesehen.push(k); });
 
   const stationen = {};
-  Object.keys(a.stationen).concat(Object.keys(b.stationen)).forEach(function (nr) {
-    const x = a.stationen[nr] || {};
-    const y = b.stationen[nr] || {};
-    stationen[nr] = {
+  Object.keys(a.stationen).concat(Object.keys(b.stationen)).forEach(function (k) {
+    const x = a.stationen[k] || {};
+    const y = b.stationen[k] || {};
+    stationen[k] = {
       abgeschlossen: !!(x.abgeschlossen || y.abgeschlossen),
       beste: Math.max(x.beste || 0, y.beste || 0),
       versuche: Math.max(x.versuche || 0, y.versuche || 0)
@@ -111,18 +133,31 @@ function staendeZusammenfuehren(a, b) {
   return { gesehen: gesehen, stationen: stationen };
 }
 
-function stationErgebnis(nr) {
-  return stand.stationen[String(nr)] || null;
+function stationErgebnis(fach, nr) {
+  return stand.stationen[stationsSchluessel(fach, nr)] || null;
 }
 
-function stationAbgeschlossen(nr) {
-  if (nr === 1) return stand.gesehen.length >= WOERTER.length;
-  const e = stationErgebnis(nr);
+function karteGesehen(fach) {
+  const liste = woerterVon(fach);
+  let n = 0;
+  liste.forEach(function (w) {
+    if (stand.gesehen.indexOf(kartenSchluessel(fach, w.wort)) !== -1) n++;
+  });
+  return n;
+}
+
+function stationAbgeschlossen(fach, nr) {
+  if (nr === 1) return karteGesehen(fach) >= woerterVon(fach).length;
+  const e = stationErgebnis(fach, nr);
   return !!e && e.abgeschlossen;
 }
 
-function stationOffen(nr) {
-  return nr === 1 || stationAbgeschlossen(nr - 1);
+function stationOffen(fach, nr) {
+  return nr === 1 || stationAbgeschlossen(fach, nr - 1);
+}
+
+function stationenGeschafft(fach) {
+  return STATIONEN.filter(function (s) { return stationAbgeschlossen(fach, s.nr); }).length;
 }
 
 /* ---------- Server ---------- */
@@ -191,42 +226,48 @@ setInterval(abschicken, 30000);
 /* ---------- Aufgaben erzeugen ---------- */
 
 function optionenAus(richtig, pool, anzahl) {
-  const falsche = mische(pool.filter(function (x) { return x !== richtig; })).slice(0, anzahl - 1);
+  const andere = [];
+  pool.forEach(function (x) {
+    if (x !== richtig && andere.indexOf(x) === -1) andere.push(x);
+  });
+  const falsche = mische(andere).slice(0, Math.max(0, anzahl - 1));
   return mische(falsche.concat([richtig]));
 }
 
-function baueFragen(nr) {
-  const auswahl = mische(WOERTER).slice(0, FRAGEN_PRO_STATION);
+function baueFragen(fach, nr) {
+  const pool = woerterVon(fach);
+  const auswahl = mische(pool).slice(0, Math.min(FRAGEN_HOECHSTENS, pool.length));
+  const anzahl = Math.min(ANTWORTEN_PRO_FRAGE, pool.length);
 
   return auswahl.map(function (w) {
     if (nr === 2) {
       return {
-        aufgabe: 'Was bedeutet dieses Wort?',
+        aufgabe: 'Was bedeutet dieser Begriff?',
         reiz: w.wort,
-        optionen: optionenAus(w.bedeutung, WOERTER.map(function (x) { return x.bedeutung; }), 4),
+        optionen: optionenAus(w.bedeutung, pool.map(function (x) { return x.bedeutung; }), anzahl),
         richtig: w.bedeutung,
-        erklaerung: w.wort + ': ' + w.bedeutung + '. Beispiel: ' + w.beispiel.replace('___', w.wort),
+        erklaerung: w.wort + ': ' + w.bedeutung,
         wort: w
       };
     }
     if (nr === 3) {
       return {
-        aufgabe: 'Welches Wort passt in die Lücke?',
+        aufgabe: 'Welcher Begriff passt in die Lücke?',
         reiz: w.beispiel,
         istSatz: true,
-        optionen: optionenAus(w.wort, WOERTER.map(function (x) { return x.wort; }), 4),
-        richtig: w.wort,
-        erklaerung: w.beispiel.replace('___', w.wort) + ' – ' + w.wort + ' bedeutet: ' + w.bedeutung,
+        optionen: optionenAus(w.kurz, pool.map(function (x) { return x.kurz; }), anzahl),
+        richtig: w.kurz,
+        erklaerung: w.beispiel.replace('___', w.kurz) + ' – ' + w.wort + ' bedeutet: ' + w.bedeutung,
         wort: w
       };
     }
     return {
-      aufgabe: 'Welches deutsche Wort passt?',
-      reiz: w.wort,
-      hinweis: 'Bedeutung: ' + w.bedeutung,
-      optionen: optionenAus(w.deutsch, WOERTER.map(function (x) { return x.deutsch; }), 4),
-      richtig: w.deutsch,
-      erklaerung: 'Für „' + w.wort + '“ kann man auch „' + w.deutsch + '“ sagen.',
+      aufgabe: 'Welcher Begriff ist gemeint?',
+      reiz: w.bedeutung,
+      istErklaerung: true,
+      optionen: optionenAus(w.wort, pool.map(function (x) { return x.wort; }), anzahl),
+      richtig: w.wort,
+      erklaerung: w.wort + ': ' + w.bedeutung,
       wort: w
     };
   });
@@ -248,10 +289,11 @@ function verbindungAnzeigen(verbunden) {
   const offen = ausgang.ereignisse.length + ausgang.durchgaenge.length;
   if (verbunden || offen === 0) {
     verbindungFeld.hidden = true;
-  } else {
-    verbindungFeld.hidden = false;
-    verbindungFeld.textContent = 'Offline – ' + offen + ' Ergebnisse werden später gespeichert';
+    return;
   }
+  verbindungFeld.hidden = false;
+  verbindungFeld.textContent = 'Offline – ' + offen + ' Ergebnis' + (offen === 1 ? '' : 'se') +
+    ' werden später gespeichert';
 }
 
 function kopfzeileAktualisieren() {
@@ -271,8 +313,9 @@ function zeigeAnmeldung() {
   const box = el('section', 'intro');
   box.appendChild(el('h1', null, 'Fremdwörter im Schulalltag'));
   box.appendChild(el('p', 'intro__text',
-    'Auf diesem Lernpfad lernst du 48 Fremdwörter kennen, die dir in der Schule jeden Tag begegnen. ' +
-    'Du bekommst dafür einen Decknamen – deinen richtigen Namen braucht niemand.'));
+    'Hier lernst du ' + WOERTER.length + ' Fachbegriffe kennen, die dir in der Schule jeden Tag begegnen – ' +
+    'von Deutsch über Mathematik bis zu den Wörtern in Arbeitsaufträgen. ' +
+    'Du bekommst dafür einen Decknamen; deinen richtigen Namen braucht niemand.'));
 
   const wahl = el('div', 'anmeldung');
 
@@ -347,7 +390,7 @@ async function mitCodeAnmelden(code, knopf) {
     const antwort = await api('/api/sitzung', { code: code });
     // Nur zusammenführen, wenn auf diesem Gerät dasselbe Kind weitermacht.
     sitzungUebernehmen(antwort, !!sitzung && sitzung.code === antwort.code);
-    zeigeUebersicht();
+    zeigeFaecher();
   } catch (fehler) {
     knopf.disabled = false;
     anmeldeFehler(fehler.message);
@@ -365,6 +408,7 @@ function sitzungUebernehmen(antwort, zusammenfuehren) {
 
 function zeigeWillkommen() {
   leeren();
+  heimKnopf.hidden = true;
   kopfzeileAktualisieren();
 
   const box = el('section', 'ergebnis');
@@ -380,7 +424,7 @@ function zeigeWillkommen() {
 
   const knopf = el('button', 'knopf', 'Los geht’s');
   knopf.type = 'button';
-  knopf.addEventListener('click', zeigeUebersicht);
+  knopf.addEventListener('click', zeigeFaecher);
   box.appendChild(knopf);
   buehne.appendChild(box);
 }
@@ -406,44 +450,124 @@ function zeigeCode() {
     schreib(STAND_SCHLUESSEL, stand);
     zeigeAnmeldung();
   });
-  const zurueck = el('button', 'knopf', 'Zurück zum Lernpfad');
+  const zurueck = el('button', 'knopf', 'Zurück zu den Fächern');
   zurueck.type = 'button';
-  zurueck.addEventListener('click', zeigeUebersicht);
+  zurueck.addEventListener('click', zeigeFaecher);
   navi.appendChild(abmelden);
   navi.appendChild(zurueck);
   box.appendChild(navi);
   buehne.appendChild(box);
 }
 
-/* ---------- Übersicht ---------- */
+/* ---------- Fächerwahl ---------- */
 
-function zeigeUebersicht() {
+function zeigeFaecher() {
   if (!sitzung) return zeigeAnmeldung();
+  aktuellesFach = null;
   leeren();
   heimKnopf.hidden = true;
   kopfzeileAktualisieren();
 
-  const fertig = STATIONEN.filter(function (s) { return stationAbgeschlossen(s.nr); }).length;
+  const fertig = FAECHER.filter(function (f) { return stationenGeschafft(f.id) === STATIONEN.length; }).length;
 
   const kopf = el('section', 'intro');
-  kopf.appendChild(el('h1', null, 'Dein Lernpfad'));
+  kopf.appendChild(el('h1', null, 'Deine Lernpfade'));
   kopf.appendChild(el('p', 'intro__text',
-    'Fremdwörter begegnen dir in der Schule jeden Tag – in der Aula, im Referat, beim Experiment. ' +
-    'Auf diesem Pfad lernst du 48 davon kennen: was sie bedeuten und wie man sie auf Deutsch sagen kann.'));
+    'Such dir ein Fach aus. In jedem Fach wartet derselbe Weg: Karten ansehen, ' +
+    'Bedeutungen treffen, Lücken füllen, Begriffe finden. Du kannst jederzeit wechseln.'));
 
   const balken = el('div', 'fortschritt');
-  const balkenInnen = el('div', 'fortschritt__wert');
-  balkenInnen.style.width = Math.round((fertig / STATIONEN.length) * 100) + '%';
-  balken.appendChild(balkenInnen);
+  const wert = el('div', 'fortschritt__wert');
+  wert.style.width = Math.round((fertig / FAECHER.length) * 100) + '%';
+  balken.appendChild(wert);
+  kopf.appendChild(balken);
+  kopf.appendChild(el('p', 'fortschritt__text',
+    fertig + ' von ' + FAECHER.length + ' Fächern ganz geschafft'));
+  buehne.appendChild(kopf);
+
+  let letzterBereich = null;
+  let liste = null;
+
+  FAECHER.forEach(function (f) {
+    if (f.bereich !== letzterBereich) {
+      letzterBereich = f.bereich;
+      buehne.appendChild(el('h2', 'bereich', f.bereich));
+      liste = el('ul', 'faecher');
+      buehne.appendChild(liste);
+    }
+
+    const gesamt = woerterVon(f.id).length;
+    const geschafft = stationenGeschafft(f.id);
+    const karten = karteGesehen(f.id);
+    const ganz = geschafft === STATIONEN.length;
+
+    const li = el('li', 'fach' + (ganz ? ' fach--fertig' : ''));
+    const knopf = el('button', 'fach__knopf');
+    knopf.type = 'button';
+
+    const zeile = el('div', 'fach__kopf');
+    zeile.appendChild(el('span', 'fach__name', f.kurz));
+    zeile.appendChild(el('span', 'fach__zahl', gesamt + ' Begriffe'));
+    knopf.appendChild(zeile);
+
+    const punkte = el('div', 'fach__punkte');
+    STATIONEN.forEach(function (s) {
+      punkte.appendChild(el('span',
+        'punkt' + (stationAbgeschlossen(f.id, s.nr) ? ' punkt--voll' : ''),
+        String(s.nr)));
+    });
+    knopf.appendChild(punkte);
+
+    let meta;
+    if (ganz) meta = 'Alle vier Stationen geschafft';
+    else if (geschafft > 0) meta = geschafft + ' von ' + STATIONEN.length + ' Stationen geschafft';
+    else if (karten > 0) meta = karten + ' von ' + gesamt + ' Karten angesehen';
+    else meta = 'Noch nicht begonnen';
+    knopf.appendChild(el('p', 'fach__meta', meta));
+
+    knopf.addEventListener('click', function () { zeigeUebersicht(f.id); });
+    li.appendChild(knopf);
+    liste.appendChild(li);
+  });
+
+  verbindungAnzeigen(ausgang.ereignisse.length + ausgang.durchgaenge.length === 0);
+}
+
+/* ---------- Stationen eines Fachs ---------- */
+
+function zeigeUebersicht(fachId) {
+  if (!sitzung) return zeigeAnmeldung();
+  const f = fachZu(fachId);
+  if (!f) return zeigeFaecher();
+
+  aktuellesFach = fachId;
+  leeren();
+  heimKnopf.hidden = false;
+  kopfzeileAktualisieren();
+
+  const gesamt = woerterVon(fachId).length;
+  const fertig = stationenGeschafft(fachId);
+
+  const kopf = el('section', 'intro');
+  kopf.appendChild(el('p', 'intro__ober', f.bereich));
+  kopf.appendChild(el('h1', null, f.name));
+  kopf.appendChild(el('p', 'intro__text',
+    gesamt + ' Begriffe in vier Stationen. Jede Station stellt sich jedes Mal neu zusammen – ' +
+    'wiederholen lohnt sich also.'));
+
+  const balken = el('div', 'fortschritt');
+  const wert = el('div', 'fortschritt__wert');
+  wert.style.width = Math.round((fertig / STATIONEN.length) * 100) + '%';
+  balken.appendChild(wert);
   kopf.appendChild(balken);
   kopf.appendChild(el('p', 'fortschritt__text', fertig + ' von ' + STATIONEN.length + ' Stationen geschafft'));
   buehne.appendChild(kopf);
 
   const pfad = el('ol', 'pfad');
   STATIONEN.forEach(function (s) {
-    const offen = stationOffen(s.nr);
-    const fert = stationAbgeschlossen(s.nr);
-    const erg = stationErgebnis(s.nr);
+    const offen = stationOffen(fachId, s.nr);
+    const fert = stationAbgeschlossen(fachId, s.nr);
+    const erg = stationErgebnis(fachId, s.nr);
 
     const li = el('li', 'station' + (offen ? '' : ' station--zu') + (fert ? ' station--fertig' : ''));
     li.appendChild(el('span', 'station__nr', fert ? '✓' : String(s.nr)));
@@ -452,13 +576,16 @@ function zeigeUebersicht() {
     text.appendChild(el('h2', 'station__titel', s.titel));
     text.appendChild(el('p', 'station__kurz', s.beschreibung));
 
-    if (s.nr === 1 && stand.gesehen.length > 0) {
-      text.appendChild(el('p', 'station__meta', stand.gesehen.length + ' von ' + WOERTER.length + ' Karten angesehen'));
+    if (s.nr === 1) {
+      const gesehen = karteGesehen(fachId);
+      if (gesehen > 0) {
+        text.appendChild(el('p', 'station__meta', gesehen + ' von ' + gesamt + ' Karten angesehen'));
+      }
     }
     if (erg && erg.beste !== undefined) {
       const anz = sterne(erg.beste);
       text.appendChild(el('p', 'station__meta',
-        '★'.repeat(anz) + '☆'.repeat(3 - anz) + '  bestes Ergebnis: ' + Math.round(erg.beste * 100) + ' %'));
+        '★'.repeat(anz) + '☆'.repeat(3 - anz) + '  bestes Ergebnis: ' + Math.round(erg.beste * 100) + ' %'));
     }
     li.appendChild(text);
 
@@ -466,9 +593,9 @@ function zeigeUebersicht() {
     knopf.type = 'button';
     if (!offen) {
       knopf.disabled = true;
-      knopf.textContent = 'Erst Station ' + (s.nr - 1) + ' abschließen';
+      knopf.textContent = 'Erst Station ' + (s.nr - 1) + ' abschliessen';
     } else {
-      knopf.addEventListener('click', function () { starteStation(s.nr); });
+      knopf.addEventListener('click', function () { starteStation(fachId, s.nr); });
     }
     li.appendChild(knopf);
     pfad.appendChild(li);
@@ -477,50 +604,52 @@ function zeigeUebersicht() {
 
   if (fertig === STATIONEN.length) {
     const ziel = el('section', 'ziel');
-    ziel.appendChild(el('h2', null, 'Pfad geschafft!'));
+    ziel.appendChild(el('h2', null, f.kurz + ' geschafft!'));
     ziel.appendChild(el('p', null,
-      'Du hast alle vier Stationen abgeschlossen. Du kannst jede Station beliebig oft wiederholen – ' +
-      'die Aufgaben werden jedes Mal neu zusammengestellt.'));
+      'Du hast alle vier Stationen dieses Fachs abgeschlossen. Du kannst jede Station beliebig oft ' +
+      'wiederholen – die Aufgaben werden jedes Mal neu zusammengestellt.'));
     buehne.appendChild(ziel);
   }
+
+  const zurueck = el('button', 'knopf knopf--leise', '← Andere Fächer');
+  zurueck.type = 'button';
+  zurueck.addEventListener('click', zeigeFaecher);
+  buehne.appendChild(zurueck);
 
   verbindungAnzeigen(ausgang.ereignisse.length + ausgang.durchgaenge.length === 0);
 }
 
-function starteStation(nr) {
+function starteStation(fachId, nr) {
+  aktuellesFach = fachId;
   heimKnopf.hidden = false;
-  if (STATIONEN[nr - 1].art === 'karten') zeigeKarten();
-  else starteQuiz(nr);
+  if (STATIONEN[nr - 1].art === 'karten') zeigeKarten(fachId);
+  else starteQuiz(fachId, nr);
 }
 
 /* ---------- Station 1: Wortkarten ---------- */
 
-function zeigeKarten() {
+function zeigeKarten(fachId) {
+  const f = fachZu(fachId);
+  const reihenfolge = woerterVon(fachId);
   let index = 0;
-  const reihenfolge = WOERTER.slice();
 
   function zeichne() {
     leeren();
     const w = reihenfolge[index];
 
     const kopf = el('div', 'stationkopf');
-    kopf.appendChild(el('p', 'stationkopf__label', 'Station 1 · Entdecken'));
+    kopf.appendChild(el('p', 'stationkopf__label', f.kurz + ' · Station 1 · Entdecken'));
     kopf.appendChild(el('p', 'stationkopf__zaehler', 'Karte ' + (index + 1) + ' von ' + reihenfolge.length));
     buehne.appendChild(kopf);
 
     const karte = el('article', 'karte');
-    karte.appendChild(el('p', 'karte__kategorie', w.kategorie));
+    karte.appendChild(el('p', 'karte__kategorie', f.name));
     karte.appendChild(el('h2', 'karte__wort', w.wort));
     karte.appendChild(el('p', 'karte__bedeutung', w.bedeutung));
 
     const liste = el('dl', 'karte__details');
-    const eintrag = function (titel, wert) {
-      liste.appendChild(el('dt', null, titel));
-      liste.appendChild(el('dd', null, wert));
-    };
-    eintrag('Herkunft', w.herkunft.sprache + ' „' + w.herkunft.ursprung + '“ – wörtlich: ' + w.herkunft.ursprungBedeutung);
-    eintrag('Auf Deutsch', w.deutsch);
-    eintrag('Beispiel', w.beispiel.replace('___', w.wort));
+    liste.appendChild(el('dt', null, 'Beispiel'));
+    liste.appendChild(el('dd', null, w.beispiel.replace('___', w.kurz)));
     karte.appendChild(liste);
     buehne.appendChild(karte);
 
@@ -530,10 +659,10 @@ function zeigeKarten() {
     zurueck.disabled = index === 0;
     zurueck.addEventListener('click', function () { if (index > 0) { index--; zeichne(); } });
 
-    const weiter = el('button', 'knopf', index === reihenfolge.length - 1 ? 'Station abschließen' : 'Weiter →');
+    const weiter = el('button', 'knopf', index === reihenfolge.length - 1 ? 'Station abschliessen' : 'Weiter →');
     weiter.type = 'button';
     weiter.addEventListener('click', function () {
-      if (index === reihenfolge.length - 1) zeigeKartenEnde();
+      if (index === reihenfolge.length - 1) zeigeKartenEnde(fachId);
       else { index++; zeichne(); }
     });
 
@@ -547,25 +676,28 @@ function zeigeKarten() {
     leiste.appendChild(wert);
     buehne.appendChild(leiste);
 
-    if (stand.gesehen.indexOf(w.wort) === -1) {
-      stand.gesehen.push(w.wort);
+    const schluessel = kartenSchluessel(fachId, w.wort);
+    if (stand.gesehen.indexOf(schluessel) === -1) {
+      stand.gesehen.push(schluessel);
       schreib(STAND_SCHLUESSEL, stand);
-      merkeEreignis({ art: 'karte', station: 1, wort: w.wort });
+      merkeEreignis({ art: 'karte', fach: fachId, station: 1, wort: w.wort });
     }
   }
 
   zeichne();
 }
 
-function zeigeKartenEnde() {
+function zeigeKartenEnde(fachId) {
+  const f = fachZu(fachId);
   leeren();
   const box = el('section', 'ergebnis');
   box.appendChild(el('h2', null, 'Alle Karten angesehen'));
   box.appendChild(el('p', null,
-    'Du kennst jetzt alle 48 Wörter. In Station 2 prüfst du, ob die Bedeutungen sitzen.'));
-  const knopf = el('button', 'knopf', 'Weiter zum Lernpfad');
+    'Du kennst jetzt alle ' + woerterVon(fachId).length + ' Begriffe aus ' + f.kurz +
+    '. In Station 2 prüfst du, ob die Bedeutungen sitzen.'));
+  const knopf = el('button', 'knopf', 'Weiter zu den Stationen');
   knopf.type = 'button';
-  knopf.addEventListener('click', zeigeUebersicht);
+  knopf.addEventListener('click', function () { zeigeUebersicht(fachId); });
   box.appendChild(knopf);
   buehne.appendChild(box);
 }
@@ -574,8 +706,15 @@ function zeigeKartenEnde() {
 
 let aktivesQuiz = null;
 
-function starteQuiz(nr) {
-  aktivesQuiz = { nr: nr, fragen: baueFragen(nr), index: 0, richtig: 0, beantwortet: false };
+function starteQuiz(fachId, nr) {
+  aktivesQuiz = {
+    fach: fachId,
+    nr: nr,
+    fragen: baueFragen(fachId, nr),
+    index: 0,
+    richtig: 0,
+    beantwortet: false
+  };
   zeichneFrage();
 }
 
@@ -583,10 +722,11 @@ function zeichneFrage() {
   const q = aktivesQuiz;
   const frage = q.fragen[q.index];
   const s = STATIONEN[q.nr - 1];
+  const f = fachZu(q.fach);
   leeren();
 
   const kopf = el('div', 'stationkopf');
-  kopf.appendChild(el('p', 'stationkopf__label', 'Station ' + s.nr + ' · ' + s.titel));
+  kopf.appendChild(el('p', 'stationkopf__label', f.kurz + ' · Station ' + s.nr + ' · ' + s.titel));
   kopf.appendChild(el('p', 'stationkopf__zaehler', 'Frage ' + (q.index + 1) + ' von ' + q.fragen.length));
   buehne.appendChild(kopf);
 
@@ -606,6 +746,8 @@ function zeichneFrage() {
     satz.appendChild(el('span', 'luecke', '          '));
     satz.appendChild(document.createTextNode(teile[1] || ''));
     block.appendChild(satz);
+  } else if (frage.istErklaerung) {
+    block.appendChild(el('p', 'frage__satz', frage.reiz));
   } else {
     block.appendChild(el('p', 'frage__wort', frage.reiz));
   }
@@ -640,7 +782,13 @@ function antworte(wert) {
   const istRichtig = wert === frage.richtig;
   if (istRichtig) q.richtig++;
 
-  merkeEreignis({ art: 'antwort', station: q.nr, wort: frage.wort.wort, richtig: istRichtig });
+  merkeEreignis({
+    art: 'antwort',
+    fach: q.fach,
+    station: q.nr,
+    wort: frage.wort.wort,
+    richtig: istRichtig
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('.antwort'), function (k) {
     k.disabled = true;
@@ -668,9 +816,10 @@ function naechsteFrage() {
 
 function zeigeQuizErgebnis() {
   const q = aktivesQuiz;
+  const f = fachZu(q.fach);
   const quote = q.richtig / q.fragen.length;
   const anz = sterne(quote);
-  const schluessel = String(q.nr);
+  const schluessel = stationsSchluessel(q.fach, q.nr);
   const alt = stand.stationen[schluessel] || {};
 
   stand.stationen[schluessel] = {
@@ -679,39 +828,46 @@ function zeigeQuizErgebnis() {
     versuche: (alt.versuche || 0) + 1
   };
   schreib(STAND_SCHLUESSEL, stand);
-  merkeDurchgang({ station: q.nr, richtig: q.richtig, gesamt: q.fragen.length });
+  merkeDurchgang({ fach: q.fach, station: q.nr, richtig: q.richtig, gesamt: q.fragen.length });
 
   leeren();
   const box = el('section', 'ergebnis');
   box.appendChild(el('h2', null, 'Station ' + q.nr + ' geschafft'));
+  box.appendChild(el('p', 'ergebnis__ober', f.name));
   box.appendChild(el('p', 'ergebnis__sterne', '★'.repeat(anz) + '☆'.repeat(3 - anz)));
   box.appendChild(el('p', 'ergebnis__zahl', q.richtig + ' von ' + q.fragen.length + ' richtig'));
 
   let rat;
   if (quote >= 0.9) rat = 'Sehr stark. Du kannst direkt zur nächsten Station weitergehen.';
-  else if (quote >= 0.75) rat = 'Gut gemacht. Ein zweiter Durchgang mit neuen Wörtern festigt das noch.';
+  else if (quote >= 0.75) rat = 'Gut gemacht. Ein zweiter Durchgang mit neuen Begriffen festigt das noch.';
   else rat = 'Sieh dir die Wortkarten in Station 1 noch einmal an und versuche es dann erneut.';
   box.appendChild(el('p', 'ergebnis__rat', rat));
 
   const navi = el('div', 'navi');
   const nochmal = el('button', 'knopf knopf--leise', 'Nochmal üben');
   nochmal.type = 'button';
-  nochmal.addEventListener('click', function () { starteQuiz(q.nr); });
+  nochmal.addEventListener('click', function () { starteQuiz(q.fach, q.nr); });
   navi.appendChild(nochmal);
 
   const naechste = STATIONEN[q.nr];
   if (naechste) {
     const weiter = el('button', 'knopf', 'Station ' + naechste.nr + ': ' + naechste.titel + ' →');
     weiter.type = 'button';
-    weiter.addEventListener('click', function () { starteStation(naechste.nr); });
+    weiter.addEventListener('click', function () { starteStation(q.fach, naechste.nr); });
     navi.appendChild(weiter);
   } else {
-    const weiter = el('button', 'knopf', 'Zum Lernpfad');
+    const weiter = el('button', 'knopf', 'Zu den Stationen');
     weiter.type = 'button';
-    weiter.addEventListener('click', zeigeUebersicht);
+    weiter.addEventListener('click', function () { zeigeUebersicht(q.fach); });
     navi.appendChild(weiter);
   }
   box.appendChild(navi);
+
+  const raus = el('button', 'knopf knopf--leise', '← Andere Fächer');
+  raus.type = 'button';
+  raus.addEventListener('click', zeigeFaecher);
+  box.appendChild(raus);
+
   buehne.appendChild(box);
 }
 
@@ -729,20 +885,23 @@ document.addEventListener('keydown', function (e) {
 
 /* ---------- Start ---------- */
 
-heimKnopf.addEventListener('click', zeigeUebersicht);
+heimKnopf.addEventListener('click', function () {
+  if (aktuellesFach) zeigeUebersicht(aktuellesFach);
+  else zeigeFaecher();
+});
 codeKnopf.addEventListener('click', zeigeCode);
 
 async function starten() {
   kopfzeileAktualisieren();
   if (!sitzung) return zeigeAnmeldung();
 
-  zeigeUebersicht();
+  zeigeFaecher();
   // Lernstand vom Server nachladen, falls das Kind auf mehreren Geräten übt.
   try {
     const antwort = await api('/api/sitzung', { code: sitzung.code });
     sitzungUebernehmen(antwort, true);
     await abschicken();
-    zeigeUebersicht();
+    zeigeFaecher();
   } catch (fehler) {
     verbindungAnzeigen(false);
   }

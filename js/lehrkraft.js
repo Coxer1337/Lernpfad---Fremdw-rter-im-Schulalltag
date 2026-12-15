@@ -31,6 +31,21 @@ function quote(teil, ganzes) {
 
 function leeren() { buehne.innerHTML = ''; }
 
+/* Fachkennungen aus js/data.js in lesbare Namen übersetzen. */
+function fachName(id) {
+  const f = (typeof FAECHER !== 'undefined' ? FAECHER : []).filter(function (x) { return x.id === id; })[0];
+  return f ? f.name : (id || 'ohne Fach');
+}
+
+function begriffeImFach(id) {
+  if (typeof WOERTER === 'undefined') return 0;
+  return WOERTER.filter(function (w) { return w.fach === id; }).length;
+}
+
+function begriffeGesamt() {
+  return typeof WOERTER === 'undefined' ? 0 : WOERTER.length;
+}
+
 /* ---------- Anmeldung ---------- */
 
 function zeigeAnmeldung(fehlertext) {
@@ -174,17 +189,45 @@ function zeichne(daten) {
   ));
   buehne.appendChild(stat);
 
+  /* Fächer */
+  if (daten.faecher && daten.faecher.length) {
+    const nachQuote = daten.faecher.slice().sort(function (a, b) {
+      return quote(a.richtige, a.antworten) - quote(b.richtige, b.antworten);
+    });
+    const fachAbschnitt = abschnitt('Nach Fach',
+      'Sortiert nach Trefferquote – oben das Fach, das der Klasse am meisten Mühe macht. ' +
+      '«Karten» zählt, wie viele der Begriffe insgesamt schon angesehen wurden.');
+    fachAbschnitt.appendChild(tabelle(
+      [{ text: 'Fach' }, { text: 'Kinder', rechts: true }, { text: 'Karten', rechts: true },
+       { text: 'Antworten', rechts: true }, { text: 'richtig', rechts: true }, { text: '' }],
+      nachQuote.map(function (f) {
+        const q = quote(f.richtige, f.antworten);
+        const moeglich = begriffeImFach(f.fach) * Math.max(1, f.kinder);
+        return [
+          { text: fachName(f.fach) },
+          { text: String(f.kinder), klasse: 'rechts' },
+          { text: f.karten + (moeglich ? ' / ' + moeglich : ''), klasse: 'rechts' },
+          { text: String(f.antworten), klasse: 'rechts' },
+          { text: prozent(f.richtige, f.antworten), klasse: 'rechts' },
+          { knoten: balken(q, q < 0.6 ? 'schwach' : (q < 0.8 ? 'mittel' : 'stark')), klasse: 'balkenzelle' }
+        ];
+      })
+    ));
+    buehne.appendChild(fachAbschnitt);
+  }
+
   /* Wörter: die schwierigsten zuerst */
   const schwierig = daten.woerter.filter(function (w) { return w.antworten >= 3; });
   const wortAbschnitt = abschnitt('Nach Wort',
     'Sortiert nach Trefferquote – oben die Wörter, die der Klasse am meisten Mühe machen. ' +
     'Gezeigt werden nur Wörter mit mindestens drei Antworten.');
   wortAbschnitt.appendChild(tabelle(
-    [{ text: 'Wort' }, { text: 'Kinder', rechts: true }, { text: 'Antworten', rechts: true }, { text: 'richtig', rechts: true }, { text: '' }],
+    [{ text: 'Begriff' }, { text: 'Fach' }, { text: 'Kinder', rechts: true }, { text: 'Antworten', rechts: true }, { text: 'richtig', rechts: true }, { text: '' }],
     schwierig.map(function (w) {
       const q = quote(w.richtige, w.antworten);
       return [
         { text: w.wort },
+        { text: fachName(w.fach), klasse: 'leise' },
         { text: String(w.kinder), klasse: 'rechts' },
         { text: String(w.antworten), klasse: 'rechts' },
         { text: prozent(w.richtige, w.antworten), klasse: 'rechts' },
@@ -206,7 +249,7 @@ function zeichne(daten) {
     daten.kinder.map(function (k) {
       return [
         { text: k.deckname },
-        { text: k.karten + ' / 48', klasse: 'rechts' },
+        { text: k.karten + ' / ' + begriffeGesamt(), klasse: 'rechts' },
         { text: k.stationen + ' / 3', klasse: 'rechts' },
         { text: String(k.antworten), klasse: 'rechts' },
         { text: prozent(k.richtige, k.antworten), klasse: 'rechts' },

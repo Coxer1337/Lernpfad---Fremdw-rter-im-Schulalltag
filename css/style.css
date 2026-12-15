@@ -566,3 +566,107 @@ h1, h2 { line-height: 1.25; letter-spacing: -.01em; }
   padding: .6rem 1rem;
   display: inline-block;
 }
+
+/* ---------- Fächerwahl ---------- */
+
+.bereich {
+  margin: 28px 0 10px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--schrift-leise);
+}
+
+.faecher {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.fach__knopf {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  padding: 14px 16px;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+  cursor: pointer;
+  transition: border-color .15s, transform .15s;
+}
+
+.fach__knopf:hover { border-color: var(--akzent); }
+.fach__knopf:active { transform: translateY(1px); }
+.fach__knopf:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+.fach--fertig .fach__knopf {
+  border-color: var(--gut);
+  background: var(--gut-hell);
+}
+
+.fach__kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fach__name { font-weight: 700; }
+
+.fach__zahl {
+  flex: none;
+  font-size: .8rem;
+  color: var(--schrift-leise);
+}
+
+.fach__punkte {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0 8px;
+}
+
+.punkt {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--schrift-leise);
+  background: var(--flaeche-2);
+  border: 1px solid var(--rand);
+}
+
+.punkt--voll {
+  color: #fff;
+  background: var(--akzent);
+  border-color: var(--akzent);
+}
+
+.fach__meta {
+  margin: 0;
+  font-size: .82rem;
+  color: var(--schrift-leise);
+}
+
+.intro__ober,
+.ergebnis__ober {
+  margin: 0 0 4px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--schrift-leise);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fach__knopf { transition: none; }
+}

@@ -12,7 +12,7 @@ const STATIONSNAMEN = {
   1: 'Entdecken',
   2: 'Bedeutung treffen',
   3: 'Lückentext',
-  4: 'Sag es deutsch'
+  4: 'Begriff finden'
 };
 
 module.exports = async function (req, res) {
@@ -39,14 +39,25 @@ module.exports = async function (req, res) {
         (SELECT COUNT(*) FROM ereignisse WHERE art = 'antwort' AND richtig) AS richtige,
         (SELECT COUNT(*) FROM durchgaenge)                                 AS durchgaenge`;
 
+    const faecher = await db`
+      SELECT fach,
+             COUNT(*) FILTER (WHERE art = 'antwort')               AS antworten,
+             COUNT(*) FILTER (WHERE art = 'antwort' AND richtig)   AS richtige,
+             COUNT(*) FILTER (WHERE art = 'karte')                 AS karten,
+             COUNT(DISTINCT teilnehmer_id)                         AS kinder
+      FROM ereignisse
+      WHERE fach IS NOT NULL
+      GROUP BY fach
+      ORDER BY fach`;
+
     const woerter = await db`
-      SELECT wort,
+      SELECT fach, wort,
              COUNT(*)                        AS antworten,
              COUNT(*) FILTER (WHERE richtig) AS richtige,
              COUNT(DISTINCT teilnehmer_id)   AS kinder
       FROM ereignisse
       WHERE art = 'antwort'
-      GROUP BY wort
+      GROUP BY fach, wort
       ORDER BY (COUNT(*) FILTER (WHERE richtig))::numeric / COUNT(*) ASC, COUNT(*) DESC`;
 
     const stationen = await db`
@@ -91,8 +102,17 @@ module.exports = async function (req, res) {
         richtige: zahl(ueberblick.richtige),
         durchgaenge: zahl(ueberblick.durchgaenge)
       },
+      faecher: faecher.map(function (z) {
+        return {
+          fach: z.fach,
+          antworten: zahl(z.antworten),
+          richtige: zahl(z.richtige),
+          karten: zahl(z.karten),
+          kinder: zahl(z.kinder)
+        };
+      }),
       woerter: woerter.map(function (z) {
-        return { wort: z.wort, antworten: zahl(z.antworten), richtige: zahl(z.richtige), kinder: zahl(z.kinder) };
+        return { fach: z.fach, wort: z.wort, antworten: zahl(z.antworten), richtige: zahl(z.richtige), kinder: zahl(z.kinder) };
       }),
       stationen: stationen.map(function (z) {
         return {

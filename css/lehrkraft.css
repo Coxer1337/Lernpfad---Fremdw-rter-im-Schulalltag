@@ -85,3 +85,8 @@
   .tabelle th, .tabelle td { padding: .45rem .55rem; }
   .tabelle .balkenzelle { display: none; }
 }
+
+.tabelle td.leise {
+  color: var(--schrift-leise);
+  font-size: .88em;
+}

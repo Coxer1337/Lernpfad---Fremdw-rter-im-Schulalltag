@@ -2,25 +2,37 @@
 
 Eine interaktive Lern-Web-App für die **Sekundarstufe 1 (10–14 Jahre)** mit
 Auswertung für die Lehrkraft. Die Kinder arbeiten von zuhause oder aus der
-Schule an 48 Fremdwörtern, die ihnen im Schulalltag täglich begegnen – von
-*Aula* bis *Zitat*.
+Schule an 272 Fachbegriffen, die ihnen im Schulalltag täglich begegnen – von
+*Adjektiv* über *Quotient* und *Fotosynthese* bis *rekapitulieren*. Grundlage
+ist die Wortliste der Lehrperson; Schweizer Schreibung mit „ss".
 
 Läuft als Vercel-Projekt: statische Seiten plus vier Serverless-Funktionen,
 Daten in einer Neon-Postgres-Datenbank.
 
-## Der Lernpfad
+## Ein Lernpfad pro Fach
 
-Vier Stationen, die nacheinander freigeschaltet werden:
+Die Begriffe sind in **18 Fachbereiche** geteilt (Deutsch in vier Teilgebieten,
+Fremdsprachen, Mathematik, NT, RZG in drei Teilgebieten, ERG, WAH, Gestalten
+und TTG, Musik, Sport, M&I, Operatoren in Arbeitsaufträgen, Schulorganisation).
+Die Kinder wählen ein Fach und durchlaufen dort vier Stationen, die nacheinander
+freigeschaltet werden:
 
 | # | Station | Was geübt wird |
 |---|---------|----------------|
-| 1 | **Entdecken** | Alle 48 Wortkarten ansehen: Bedeutung, Herkunft, deutsches Ersatzwort, Beispielsatz |
-| 2 | **Bedeutung treffen** | Zu jedem Fremdwort die richtige Bedeutung wählen |
-| 3 | **Lückentext** | Das passende Fremdwort in einen Satz einsetzen |
-| 4 | **Sag es deutsch** | Für ein Fremdwort das deutsche Ersatzwort finden |
+| 1 | **Entdecken** | Alle Wortkarten des Fachs ansehen: Bedeutung und Beispielsatz |
+| 2 | **Bedeutung treffen** | Zu jedem Begriff die richtige Bedeutung wählen |
+| 3 | **Lückentext** | Den passenden Begriff in einen Satz einsetzen |
+| 4 | **Begriff finden** | Zu einer Erklärung den passenden Begriff wählen |
 
-Die Stationen 2–4 stellen bei jedem Durchgang 12 Aufgaben neu zusammen, geben
-nach jeder Antwort eine Erklärung und bewerten mit einem bis drei Sternen.
+Die Stationen 2–4 stellen bei jedem Durchgang bis zu 12 Aufgaben neu zusammen –
+Wörter und Antwortmöglichkeiten werden jedes Mal frisch gemischt, Wiederholen
+bringt also andere Fragen. Die falschen Antwortmöglichkeiten stammen immer aus
+demselben Fach, was die Aufgaben trennschärfer macht. Nach jeder Antwort folgt
+eine Erklärung, am Ende eine Bewertung mit einem bis drei Sternen.
+
+Es gibt bewusst keine Station „Sag es deutsch": Für Begriffe wie
+*Plusquamperfekt*, *Algorithmus* oder *Fotosynthese* gibt es kein sinnvolles
+deutsches Ersatzwort.
 
 ## Decknamen statt Klarnamen
 
@@ -115,7 +127,7 @@ index.html        Lern-App für die Kinder
 lehrkraft.html    Auswertung
 css/style.css     Gestaltung (hell und dunkel)
 css/lehrkraft.css Ergänzungen für die Auswertung
-js/data.js        Wortschatz: 48 Fremdwörter
+js/data.js        Wortschatz: 272 Begriffe in 18 Fächern
 js/app.js         Lernlogik, Stationen, Anmeldung, Nachliefern bei Offline-Betrieb
 js/lehrkraft.js   Dashboard
 api/sitzung.js    Deckname vergeben / mit Code anmelden
@@ -133,8 +145,8 @@ scripts/
 | Tabelle | Inhalt |
 |---|---|
 | `teilnehmer` | Deckname, Merkcode, Datum der Anmeldung |
-| `ereignisse` | je angesehener Karte / Antwort: Station, Wort, richtig/falsch, Datum |
-| `durchgaenge` | je abgeschlossener Station: richtig, gesamt, Datum |
+| `ereignisse` | je angesehener Karte / Antwort: Fach, Station, Wort, richtig/falsch, Datum |
+| `durchgaenge` | je abgeschlossener Station: Fach, Station, richtig, gesamt, Datum |
 
 Keine Klarnamen, keine E-Mail-Adressen, keine IP-Adressen, keine Uhrzeiten.
 
@@ -143,7 +155,21 @@ Browser liegen und werden nachgeliefert, sobald der Server wieder erreichbar ist
 
 ## Wortschatz erweitern
 
-Neue Wörter werden in `js/data.js` an das Array `WOERTER` angehängt. Ein Eintrag
-braucht: `wort`, `bedeutung`, `deutsch`, `herkunft` (`sprache`, `ursprung`,
-`ursprungBedeutung`), `beispiel` (mit `___` an der Stelle des Wortes) und
-`kategorie`. Alle Stationen erzeugen ihre Aufgaben automatisch aus diesen Daten.
+Neue Begriffe werden in `js/data.js` an das Array `WOERTER` angehängt. Ein
+Eintrag braucht:
+
+| Feld | Inhalt |
+|---|---|
+| `fach` | Kennung eines Eintrags aus `FAECHER` |
+| `wort` | der Begriff, wie er auf der Karte steht |
+| `kurz` | die Form, die in die Lücke passt – bei Doppelformen wie „Addition / addieren" nur ein Teil davon |
+| `bedeutung` | die Erklärung |
+| `beispiel` | ein Satz mit `___` an der Stelle von `kurz` |
+
+Ein neues Fach kommt als Eintrag in `FAECHER` dazu (`id`, `name`, `kurz`,
+`bereich`); `bereich` gruppiert die Kacheln in der Fächerwahl. Alle Stationen
+erzeugen ihre Aufgaben automatisch aus diesen Daten.
+
+Zwei Dinge, die der Lückentext braucht: Der Beispielsatz muss genau ein `___`
+enthalten, und der gesuchte Begriff darf im Satz nicht noch einmal ausgeschrieben
+vorkommen – sonst verrät der Satz die Lösung.

@@ -72,35 +72,55 @@ async function main() {
   const gefunden = await teilnehmerZuCode(code);
   pruefe(!!gefunden && gefunden.id === kind.id, 'über den Code wiedergefunden');
 
+  console.log('\nSpalten für das Fach');
+  const spalten = await db`
+    SELECT table_name, column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND column_name = 'fach'
+      AND table_name IN ('ereignisse','durchgaenge')`;
+  pruefe(spalten.length === 2, 'Spalte fach in ereignisse und durchgaenge vorhanden',
+    spalten.map(function (z) { return z.table_name; }).sort().join(', '));
+
   console.log('\nEreignisse schreiben');
-  for (const wort of ['Aula', 'Mensa', 'Referat']) {
-    await db`INSERT INTO ereignisse (teilnehmer_id, art, station, wort, richtig)
-             VALUES (${kind.id}, 'karte', 1, ${wort}, NULL)`;
+  const FACH = 'mathematik';
+  for (const wort of ['Summe', 'Quotient', 'Radius']) {
+    await db`INSERT INTO ereignisse (teilnehmer_id, art, fach, station, wort, richtig)
+             VALUES (${kind.id}, 'karte', ${FACH}, 1, ${wort}, NULL)`;
   }
-  await db`INSERT INTO ereignisse (teilnehmer_id, art, station, wort, richtig)
-           VALUES (${kind.id}, 'antwort', 2, 'Aula', true)`;
-  await db`INSERT INTO ereignisse (teilnehmer_id, art, station, wort, richtig)
-           VALUES (${kind.id}, 'antwort', 2, 'Mensa', false)`;
-  await db`INSERT INTO durchgaenge (teilnehmer_id, station, richtig, gesamt)
-           VALUES (${kind.id}, 2, 9, 12)`;
+  await db`INSERT INTO ereignisse (teilnehmer_id, art, fach, station, wort, richtig)
+           VALUES (${kind.id}, 'antwort', ${FACH}, 2, 'Summe', true)`;
+  await db`INSERT INTO ereignisse (teilnehmer_id, art, fach, station, wort, richtig)
+           VALUES (${kind.id}, 'antwort', ${FACH}, 2, 'Quotient', false)`;
+  await db`INSERT INTO durchgaenge (teilnehmer_id, fach, station, richtig, gesamt)
+           VALUES (${kind.id}, ${FACH}, 2, 9, 12)`;
   pruefe(true, '3 Karten, 2 Antworten, 1 Durchgang geschrieben');
 
   console.log('\nLernstand lesen');
   const stand = await standLesen(kind.id);
+  const stationsschluessel = FACH + '|2';
   pruefe(stand.gesehen.length === 3, 'angesehene Karten', stand.gesehen.join(', '));
-  pruefe(!!stand.stationen['2'], 'Station 2 als abgeschlossen vermerkt');
-  pruefe(Math.abs((stand.stationen['2'] || {}).beste - 0.75) < 0.0001,
-    'bestes Ergebnis 75 %', String((stand.stationen['2'] || {}).beste));
+  pruefe(stand.gesehen.every(function (k) { return k.indexOf(FACH + '|') === 0; }),
+    'Karten tragen ihr Fach im Schlüssel');
+  pruefe(!!stand.stationen[stationsschluessel], 'Station 2 des Fachs als abgeschlossen vermerkt',
+    stationsschluessel);
+  pruefe(Math.abs((stand.stationen[stationsschluessel] || {}).beste - 0.75) < 0.0001,
+    'bestes Ergebnis 75 %', String((stand.stationen[stationsschluessel] || {}).beste));
 
   console.log('\nAuswertungs-Abfragen');
   const woerter = await db`
-    SELECT wort, COUNT(*) AS antworten, COUNT(*) FILTER (WHERE richtig) AS richtige
+    SELECT fach, wort, COUNT(*) AS antworten, COUNT(*) FILTER (WHERE richtig) AS richtige
     FROM ereignisse WHERE art = 'antwort' AND teilnehmer_id = ${kind.id}
-    GROUP BY wort
+    GROUP BY fach, wort
     ORDER BY (COUNT(*) FILTER (WHERE richtig))::numeric / COUNT(*) ASC`;
   pruefe(woerter.length === 2, 'Auswertung nach Wort läuft');
-  pruefe(woerter[0] && woerter[0].wort === 'Mensa', 'schwierigstes Wort steht oben',
+  pruefe(woerter[0] && woerter[0].wort === 'Quotient', 'schwierigstes Wort steht oben',
     woerter.map(function (w) { return w.wort; }).join(' vor '));
+
+  const faecher = await db`
+    SELECT fach, COUNT(*) FILTER (WHERE art = 'antwort') AS antworten
+    FROM ereignisse WHERE teilnehmer_id = ${kind.id} AND fach IS NOT NULL
+    GROUP BY fach`;
+  pruefe(faecher.length === 1 && faecher[0].fach === FACH, 'Auswertung nach Fach läuft',
+    faecher.map(function (z) { return z.fach + ': ' + z.antworten; }).join(', '));
 
   const [uebersicht] = await db`
     SELECT COUNT(DISTINCT teilnehmer_id) AS kinder, COUNT(*) AS antworten
