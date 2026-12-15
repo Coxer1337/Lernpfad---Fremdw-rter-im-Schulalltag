@@ -87,6 +87,18 @@ vercel
 
 Oder das Repository in Vercel importieren – es braucht keinen Build-Schritt.
 
+### Datenbank prüfen
+
+Ob die Verbindung steht und alle Abfragen laufen, prüft:
+
+```bash
+node scripts/datenbank-pruefen.js
+```
+
+Das Skript legt die Tabellen an, schreibt ein Testkind mit ein paar
+Ereignissen, liest Lernstand und Auswertung und löscht das Testkind wieder.
+Es liest `DATABASE_URL` aus der Umgebung oder aus `.env.local`.
+
 ### Lokal ausprobieren
 
 ```bash
@@ -112,6 +124,8 @@ api/statistik.js  Auswertung (Passwort nötig)
 api/_db.js        Datenbankverbindung und Schema
 api/_namen.js     Decknamen und Merkcodes
 api/_http.js      geteilte Helfer
+scripts/
+  datenbank-pruefen.js   Selbsttest gegen die Datenbank
 ```
 
 ## Was gespeichert wird
