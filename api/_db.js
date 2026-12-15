@@ -13,10 +13,28 @@ const { neon } = require('@neondatabase/serverless');
 let verbindung = null;
 let schemaVersprechen = null;
 
+// Je nachdem, wie die Neon-Integration bei Vercel eingerichtet wurde, heisst die
+// Verbindungszeichenfolge anders. Die gepoolten Varianten zuerst: Serverless-
+// Funktionen bauen staendig neue Verbindungen auf, der Pooler faengt das ab.
+const URL_NAMEN = [
+  'DATABASE_URL',
+  'POSTGRES_URL',
+  'DATABASE_URL_UNPOOLED',
+  'POSTGRES_URL_NON_POOLING'
+];
+
+function verbindungsUrl() {
+  for (let i = 0; i < URL_NAMEN.length; i++) {
+    const wert = process.env[URL_NAMEN[i]];
+    if (wert) return wert;
+  }
+  return null;
+}
+
 function sql() {
   if (!verbindung) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error('DATABASE_URL ist nicht gesetzt.');
+    const url = verbindungsUrl();
+    if (!url) throw new Error('Keine Datenbank-Verbindung gesetzt (' + URL_NAMEN.join(' oder ') + ').');
     verbindung = neon(url);
   }
   return verbindung;
@@ -94,4 +112,4 @@ async function standLesen(teilnehmerId) {
   return stand;
 }
 
-module.exports = { sql, schemaSicherstellen, teilnehmerZuCode, standLesen };
+module.exports = { sql, verbindungsUrl, schemaSicherstellen, teilnehmerZuCode, standLesen };

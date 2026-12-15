@@ -24,12 +24,12 @@ if (fs.existsSync(envDatei)) {
   });
 }
 
-if (!process.env.DATABASE_URL) {
+const { sql, verbindungsUrl, schemaSicherstellen, teilnehmerZuCode, standLesen } = require('../api/_db.js');
+
+if (!verbindungsUrl()) {
   console.error('✗ DATABASE_URL fehlt. Trag sie in .env.local ein oder setze sie in der Umgebung.');
   process.exit(1);
 }
-
-const { sql, schemaSicherstellen, teilnehmerZuCode, standLesen } = require('../api/_db.js');
 const { deckname, merkcode } = require('../api/_namen.js');
 
 let fehler = 0;
