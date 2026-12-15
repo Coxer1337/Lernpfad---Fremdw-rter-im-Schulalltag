@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Handzettel – Fremdwörter im Schulalltag</title>
+<style>
+  /* Eigenständige Gestaltung: der Zettel soll auch gedruckt stimmen,
+     unabhängig vom Erscheinungsbild der Lern-App. */
+  :root {
+    --schrift: #1b1916;
+    --leise: #5f584f;
+    --rand: #bdb5a8;
+    --akzent: #1f6f63;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #efece6;
+    color: var(--schrift);
+    font: 15px/1.5 "Helvetica Neue", Arial, sans-serif;
+  }
+  .hinweis {
+    max-width: 196mm;
+    margin: 0 auto 16px;
+    padding: 14px 18px;
+    background: #fff;
+    border: 1px solid var(--rand);
+    border-radius: 10px;
+    color: var(--leise);
+  }
+  .hinweis strong { color: var(--schrift); }
+  .hinweis button {
+    margin-top: 10px;
+    padding: 8px 16px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--akzent);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .blatt {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 12mm 14mm;
+    background: #fff;
+    border: 1px solid var(--rand);
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+  }
+
+  .zettel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 4mm 7mm;
+    border: 1.5px dashed var(--rand);
+    border-radius: 4mm;
+  }
+  .zettel + .zettel { margin-top: 0; }
+
+  h1 {
+    margin: 0 0 1mm;
+    font-size: 17pt;
+    letter-spacing: -.01em;
+  }
+  .unterzeile {
+    margin: 0 0 3mm;
+    color: var(--leise);
+    font-size: 9.5pt;
+  }
+
+  .adresse {
+    margin: 0 0 4mm;
+    padding: 3mm 4mm;
+    background: #f2efe9;
+    border-radius: 3mm;
+    text-align: center;
+  }
+  .adresse span {
+    display: block;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--leise);
+    margin-bottom: 1.5mm;
+  }
+  .adresse b {
+    font-size: 13.5pt;
+    font-weight: 700;
+    word-break: break-all;
+  }
+
+  ol {
+    margin: 0 0 3.5mm;
+    padding-left: 5.5mm;
+    font-size: 10pt;
+  }
+  ol li { margin-bottom: 2mm; }
+  ol li:last-child { margin-bottom: 0; }
+
+  .felder {
+    display: flex;
+    gap: 6mm;
+    margin-bottom: 3mm;
+  }
+  .feld { flex: 1; }
+  .feld span {
+    display: block;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--leise);
+    margin-bottom: 1mm;
+  }
+  .linie {
+    height: 7mm;
+    border-bottom: 1.5px solid var(--schrift);
+  }
+
+  .merke {
+    margin-top: auto;
+    padding: 3mm 4.5mm;
+    border-left: 3px solid var(--akzent);
+    background: #eef5f3;
+    border-radius: 0 3mm 3mm 0;
+    font-size: 9pt;
+    color: #2a2622;
+  }
+  .merke b { color: var(--schrift); }
+
+  .schere {
+    text-align: center;
+    color: var(--rand);
+    font-size: 9pt;
+    letter-spacing: .4em;
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    body { background: #fff; padding: 0; }
+    .hinweis { display: none; }
+    .blatt {
+      width: auto;
+      min-height: auto;
+      height: 297mm;
+      margin: 0;
+      border: 0;
+      padding: 10mm 12mm;
+    }
+    .adresse, .merke { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  @media screen and (max-width: 240mm) {
+    .blatt { width: auto; min-height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hinweis">
+  <strong>Zum Ausdrucken gedacht.</strong>
+  Auf das Blatt passen zwei gleiche Zettel – einmal in der Mitte durchschneiden,
+  dann reicht ein Ausdruck für zwei Kinder. Für eine Klasse mit 24 Kindern
+  also 12 Blatt.
+  <br>
+  <button type="button" onclick="window.print()">Drucken</button>
+</div>
+
+<div class="blatt">
+
+  <section class="zettel">
+    <h1>Fremdwörter im Schulalltag</h1>
+    <p class="unterzeile">Dein Lernpfad – 48 Wörter, 4 Stationen</p>
+
+    <div class="adresse">
+      <span>So kommst du hin</span>
+      <b>fremdwoerter-schule.vercel.app</b>
+    </div>
+
+    <ol>
+      <li>Adresse im Browser eingeben.</li>
+      <li>Auf <b>„Decknamen bekommen"</b> tippen. Das kann einen Moment dauern.</li>
+      <li>Deinen Decknamen und deinen Code hier aufschreiben:</li>
+    </ol>
+
+    <div class="felder">
+      <div class="feld"><span>Mein Deckname</span><div class="linie"></div></div>
+      <div class="feld"><span>Mein Code</span><div class="linie"></div></div>
+    </div>
+
+    <p class="merke">
+      <b>Den Code gut aufheben.</b> Mit ihm kommst du von jedem Gerät wieder hinein –
+      auch von zuhause – und machst dort weiter, wo du aufgehört hast.
+      Ohne den Code fängst du von vorne an.
+    </p>
+  </section>
+
+  <div class="schere">✂ — — — — — — — — — — — — — — — — — — — — — — — —</div>
+
+  <section class="zettel">
+    <h1>Fremdwörter im Schulalltag</h1>
+    <p class="unterzeile">Dein Lernpfad – 48 Wörter, 4 Stationen</p>
+
+    <div class="adresse">
+      <span>So kommst du hin</span>
+      <b>fremdwoerter-schule.vercel.app</b>
+    </div>
+
+    <ol>
+      <li>Adresse im Browser eingeben.</li>
+      <li>Auf <b>„Decknamen bekommen"</b> tippen. Das kann einen Moment dauern.</li>
+      <li>Deinen Decknamen und deinen Code hier aufschreiben:</li>
+    </ol>
+
+    <div class="felder">
+      <div class="feld"><span>Mein Deckname</span><div class="linie"></div></div>
+      <div class="feld"><span>Mein Code</span><div class="linie"></div></div>
+    </div>
+
+    <p class="merke">
+      <b>Den Code gut aufheben.</b> Mit ihm kommst du von jedem Gerät wieder hinein –
+      auch von zuhause – und machst dort weiter, wo du aufgehört hast.
+      Ohne den Code fängst du von vorne an.
+    </p>
+  </section>
+
+</div>
+
+</body>
+</html>
