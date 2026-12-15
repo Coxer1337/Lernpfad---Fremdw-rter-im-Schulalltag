@@ -1,0 +1,12 @@
+{
+  "name": "lernpfad-fremdwoerter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interaktiver Lernpfad zu Fremdwörtern im Schulalltag (Sekundarstufe 1) mit Auswertung für die Lehrkraft",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}

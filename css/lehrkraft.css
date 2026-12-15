@@ -1,0 +1,87 @@
+/* Auswertung für die Lehrkraft – ergänzt css/style.css */
+
+.buehne--breit { max-width: 980px; }
+
+.kennzahlen {
+  display: grid;
+  gap: .8rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin-bottom: 2.2rem;
+}
+
+.kennzahl {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: var(--schatten);
+}
+.kennzahl__wert {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.kennzahl__text {
+  margin: .3rem 0 0;
+  font-size: .85rem;
+  color: var(--schrift-leise);
+}
+
+.abschnitt { margin-bottom: 2.4rem; }
+.abschnitt__titel { margin: 0 0 .3rem; font-size: 1.2rem; }
+.abschnitt__hinweis {
+  margin: 0 0 1rem;
+  font-size: .88rem;
+  color: var(--schrift-leise);
+  max-width: 70ch;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: .92rem;
+}
+.tabelle th,
+.tabelle td {
+  padding: .55rem .8rem;
+  text-align: left;
+  border-bottom: 1px solid var(--rand);
+}
+.tabelle thead th {
+  background: var(--flaeche-2);
+  font-size: .78rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--schrift-leise);
+  font-weight: 650;
+}
+.tabelle tbody tr:last-child td { border-bottom: none; }
+.tabelle .rechts { text-align: right; font-variant-numeric: tabular-nums; }
+.tabelle .balkenzelle { width: 28%; min-width: 110px; }
+
+.balken {
+  height: 8px;
+  background: var(--flaeche-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.balken__wert {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--akzent);
+}
+.balken__wert--schwach { background: var(--schlecht); }
+.balken__wert--mittel { background: #c98a1e; }
+.balken__wert--stark { background: var(--gut); }
+
+@media (max-width: 620px) {
+  .tabelle { font-size: .85rem; }
+  .tabelle th, .tabelle td { padding: .45rem .55rem; }
+  .tabelle .balkenzelle { display: none; }
+}
